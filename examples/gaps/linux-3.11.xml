@@ -1,0 +1,9 @@
+<testsuite name="smoke" tests="1" skipped="0">
+  <properties>
+    <property name="matrix.platform" value="linux" />
+    <property name="matrix.version" value="3.11" />
+    <property name="matrix.run" value="build-83" />
+    <property name="matrix.attempt" value="2" />
+  </properties>
+  <testcase classname="auth" name="login" />
+</testsuite>

@@ -1,0 +1,13 @@
+{
+  "run": "build-83",
+  "attempt": 2,
+  "required": [["auth", "login"]],
+  "axes": [
+    {"platform": "linux", "version": "3.11", "reports": ["linux-3.11.xml"]},
+    {"platform": "linux", "version": "3.12", "reports": ["linux-3.12.xml"]},
+    {"platform": "macos", "version": "3.11", "reports": ["macos-3.11.xml"]},
+    {"platform": "macos", "version": "3.12", "reports": ["macos-3.12.xml"]},
+    {"platform": "windows", "version": "3.11", "reports": ["windows-3.11.xml"], "required": [["fs", "drive_root"]]},
+    {"platform": "windows", "version": "3.12", "reports": ["windows-3.12.xml"], "required": [["fs", "drive_root"]]}
+  ]
+}
