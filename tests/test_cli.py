@@ -54,6 +54,36 @@ class Witness(unittest.TestCase):
             capture_output=True, encoding="utf-8", timeout=12, **kwargs,
         )
 
+    def redirected(self, *args):
+        # -I ignores PYTHONIOENCODING. Set a strict legacy code page on the
+        # pipe itself so this also exercises the CLI on UTF-8 hosts.
+        boot = ("import runpy, sys; sys.argv.pop(0); "
+                "sys.stdout.reconfigure(encoding='cp1252', errors='strict'); "
+                "runpy.run_path(sys.argv[0], run_name='__main__')")
+        return subprocess.run([sys.executable, "-I", "-c", boot, str(SCRIPT), *args],
+                              cwd=self.base, capture_output=True, encoding="cp1252", timeout=12)
+
+    def test_redirected_record_reports_success_after_writing_unicode_path(self):
+        path = self.put("café 登录.xml", f"<testsuite>{LOGIN}</testsuite>")
+        args = ("record", str(path), "--run", "r7", "--attempt", "2",
+                "--platform", "linux", "--version", "3.12")
+        result = self.redirected(*args)
+        receipt = Path(str(path) + ".witness.json")
+        before = receipt.read_bytes()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(r"café \u767b\u5f55.xml.witness.json", result.stdout)
+        self.assertEqual(self.redirected(*args).returncode, 2)
+        self.assertEqual(receipt.read_bytes(), before)
+
+    def test_redirected_check_preserves_verdict_and_case_name(self):
+        self.plan["required"][0][1] = "café 登录"
+        self.put("a.xml", suite(LOGIN.replace("login", "café 登录")))
+        self.put("plan.json", json.dumps(self.plan))
+        result = self.redirected("check", "matrix/plan.json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(r"café \u767b\u5f55", result.stdout)
+        self.assertEqual(self.check(0)[0]["required"][0]["name"], "café 登录")
+
     def check(self, expected=1, *args):
         self.put("plan.json", json.dumps(self.plan))
         result = self.cli("check", "matrix/plan.json", "--json", *args)
@@ -205,6 +235,16 @@ class Witness(unittest.TestCase):
     def record(self, path="a.xml", attempt="2", **kwargs):
         return self.cli("record", "matrix/" + path, "--platform", "linux",
                         "--version", "3.12", "--run", "r7", "--attempt", attempt, **kwargs)
+
+    def test_utf8_bom_in_plan_and_receipt(self):
+        self.put("a.xml", f"<testsuite>{LOGIN}</testsuite>")
+        self.assertEqual(self.record().returncode, 0)
+        receipt = self.data / "a.xml.witness.json"
+        receipt.write_bytes(b"\xef\xbb\xbf" + receipt.read_bytes())
+        plan = self.put("plan.json", "\ufeff" + json.dumps(self.plan))
+        result = self.cli("check", plan, "--json")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(json.loads(result.stdout)["axes"][0]["reports"][0]["binding"], "receipt")
 
     def test_plain_report_needs_context_and_record_binds_original_bytes(self):
         raw = ("<testsuite>" + LOGIN + "</testsuite>").encode()
@@ -544,6 +584,25 @@ class Witness(unittest.TestCase):
         (self.base / "empty").mkdir()
         row = self.check(1, "--root", "empty")[0]
         self.assertIn("MISSING_REPORT", self.codes(row))
+
+    def test_empty_root_cannot_substitute_a_passing_report_from_cwd(self):
+        self.put("a.xml", suite(LOGIN.replace("/>", "><failure/></testcase>")))
+        (self.base / "a.xml").write_text(suite(), encoding="utf-8")
+        self.assertIn("TEST_PROBLEM", self.codes(self.check(1)[0]))
+        self.check(0, "--root", ".")
+        for args in (("--root", ""), ("--root=",)):
+            with self.subTest(args=args):
+                result = self.cli("check", "matrix/plan.json", *args, "--json")
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stderr, "")
+                error = json.loads(result.stdout)
+                self.assertFalse(error["ok"])
+                self.assertEqual(error["error"], "INVALID_ROOT")
+                self.assertIn("--root", error["detail"])
+                result = self.cli("check", "matrix/plan.json", *args)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("INVALID_ROOT", result.stderr)
 
     def test_guidance_plan_errors_locate_syntax_or_axis(self):
         self.second_axis()

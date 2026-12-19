@@ -61,7 +61,7 @@ def unique_object(pairs):
 def read_object(path, limit):
     data = regular_file(path, limit)
     try:
-        value = json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
+        value = json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique_object)
     except Invalid:
         raise
     except json.JSONDecodeError as exc:
@@ -476,7 +476,7 @@ def main():
                                 description="Compare a trusted matrix plan to local JUnit XML.",
                                 epilog=SAMPLES, formatter_class=argparse.RawDescriptionHelpFormatter)
     audit.add_argument("plan", type=Path, help="JSON plan listing expected jobs and exact test IDs")
-    audit.add_argument("--root", type=Path, help="report directory (default: plan directory)")
+    audit.add_argument("--root", help="report directory (default: plan directory)")
     audit.add_argument("--json", action="store_true", help="emit versioned JSON on stdout")
     capture = commands.add_parser(
         "record", help="create a digest receipt beside a producer's XML",
@@ -509,8 +509,13 @@ def main():
         return input_error(args, "INVALID_PLAN", str(exc))
     except OSError:
         return input_error(args, "INVALID_PLAN", "cannot open plan. Check its path and permissions")
+    # Path("") becomes "." and could select unrelated reports in the caller's directory.
+    if args.root == "":
+        return input_error(args, "INVALID_ROOT",
+                           "--root cannot be empty. Omit it for the plan directory "
+                           "or use --root . for the current directory")
     try:
-        root = (args.root or args.plan.parent).resolve(strict=True)
+        root = (args.plan.parent if args.root is None else Path(args.root)).resolve(strict=True)
         if not root.is_dir():
             return input_error(args, "INVALID_ROOT", "--root must point to a directory")
     except (OSError, RuntimeError):
@@ -524,4 +529,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # A legacy console or redirected pipe must not turn a saved receipt or
+    # a verified run into a failure just because a name cannot be printed.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     sys.exit(main())

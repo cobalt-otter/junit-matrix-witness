@@ -49,6 +49,8 @@ error. Keep your test runner's own exit status as a separate check.
    leaves the XML untouched and refuses to overwrite an existing receipt.
 3. **Collect without merging.** Keep XML and receipts together. Check the
    complete list locally against a trusted plan and the intended attempt.
+   Omit `--root` to read reports beside the plan or use `--root .` for the
+   current directory. If `REPORT_DIR` is empty, `--root "$REPORT_DIR"` exits 2.
 
 To try the producer workflow in a fresh directory with `witness.py`, save
 this synthetic file as `linux.xml` and the plan below as `plan.json`.

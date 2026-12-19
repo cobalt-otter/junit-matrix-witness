@@ -45,7 +45,8 @@ python3 -I witness.py check examples/plan.json --root examples/gaps
    该命令不改 XML，已有记录也不会被覆盖。
 3. **分开收集文件。** 把每份 XML 和对应记录一起保存，避免合并同名路径。
    在核验端用可信清单执行 `check`，默认以清单所在目录为根目录。
-   如果产物另外存放，用 `--root` 指定位置。
+   如果产物另外存放，用 `--root` 指定位置。要读取当前工作目录，请写
+   `--root .`。若变量为空，`--root "$REPORT_DIR"` 会返回退出码 2。
 
 要演练产出端流程，请在含 `witness.py` 的新目录中把下面的合成 XML 保存为
 `linux.xml`，再把后面的清单保存为 `plan.json`。

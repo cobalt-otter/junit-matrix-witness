@@ -6,7 +6,8 @@
 
 `python3 -I witness.py check PLAN [--root DIRECTORY] [--json]`
 
-Use a trusted UTF-8 JSON object. The [sample plan](../examples/plan.json)
+Use a trusted UTF-8 JSON object. Plans and receipts may start with a UTF-8
+byte order mark (BOM). The [sample plan](../examples/plan.json)
 lists six explicit pairs. The program never fills an expectation by
 discovering files or guessing a platform from a filename.
 
@@ -23,7 +24,9 @@ suffixes are significant. Suite names do not disambiguate cases. Unknown
 keys and duplicate JSON keys are errors. Labels must be printable, at most
 1,024 characters and nonblank except for the empty classname. The plan
 directory is the default report root. A relative `--root` uses the calling
-directory. An absent or non-directory root is an input error. An existing
+directory. To select that directory explicitly, use `--root .`. An empty
+argument such as `--root ""`, a missing directory or a file in place of
+a directory returns `INVALID_ROOT` with exit 2. An existing
 directory with missing reports yields individual `MISSING_REPORT` findings.
 
 ### Option 1 · Embed context
@@ -106,6 +109,10 @@ reported error can occur during setup and cannot establish that the body ran.
 | `UNSAFE_PATH`, `BUDGET_EXCEEDED` | An unreadable or unsafe path, or a file exceeding the remaining XML byte budget. |
 
 ### JSON and exit status
+
+When a terminal or redirected text stream cannot encode a character in a
+path or test name, the CLI prints a backslash escape for that character.
+Receipts and parsed JSON retain the original names.
 
 Exit 0 means all rows verified. Exit 1 means at least one blocked row.
 Both return schema 1 with `ok`, `run`, `attempt` and ordered `axes`.
