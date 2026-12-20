@@ -106,4 +106,6 @@ python3 -I -B -m unittest discover -s tests -v
 
 For an optional producer check, run `python3 -I -B tests/with_pytest.py` in
 an environment with pytest installed. It generates fresh JUnit XML from
-synthetic tests and invokes the same public CLI. [MIT license](LICENSE).
+synthetic tests and invokes the same public CLI. [MITNC-1.0](LICENSE).
+
+本分支中本项目有权授权的原创材料使用 [MITNC-1.0](LICENSE)。已发布的旧版、第三方组件和单独标注许可的快照，均保留各自的原许可。

@@ -96,4 +96,4 @@ python3 -I -B -m unittest discover -s tests -v
 ```
 
 若环境已有 pytest，可再运行 `python3 -I -B tests/with_pytest.py`。
-它会实际生成 JUnit 文件并调用核验命令。[MIT 许可证](LICENSE)。
+它会实际生成 JUnit 文件并调用核验命令。[MITNC-1.0 许可证](LICENSE)。
